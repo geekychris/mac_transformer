@@ -14,9 +14,13 @@ import (
 // setup, build, test and verify commands, and must build the frontend first
 // (main.go embeds frontend/dist).
 func TestCloudstackBuildFile(t *testing.T) {
-	data, err := os.ReadFile(filepath.Join("..", "..", "cloudstack.build.yaml"))
+	path := filepath.Join("..", "..", "cloudstack.build.yaml")
+	if _, err := os.Stat(path); os.IsNotExist(err) {
+		t.Fatalf("repository root has no cloudstack.build.yaml, so Jenkins pr-check falls back to the Go default and fails")
+	}
+	data, err := os.ReadFile(path)
 	if err != nil {
-		t.Fatalf("cloudstack.build.yaml missing at repository root: %v", err)
+		t.Fatalf("cannot read cloudstack.build.yaml: %v", err)
 	}
 	var doc map[string]any
 	if err := yaml.Unmarshal(data, &doc); err != nil {
