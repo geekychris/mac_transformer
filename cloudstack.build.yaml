@@ -7,7 +7,7 @@
 # tray.go need the macOS GUI toolchain). Build it on a Mac with:
 #   cd frontend && npm ci && npm run build && cd .. && wails3 build   (or: task build)
 # The Go packages under ./internal do not need the GUI and are tested here.
-stack: go
+stack: go-service
 
 # Every command is one shell string (cws runs it with sh -c), chained with set -e
 # so a failing step fails the command.
@@ -20,7 +20,7 @@ commands:
   setup: |
     set -e
     (cd frontend && npm ci)
-    GOBIN="$PWD/.cache/bin" sh -c 'cd /tmp && go install github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0-beta.16'
+    CGO_ENABLED=0 GOBIN="$PWD/.cache/bin" sh -c 'cd /tmp && go install github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0-beta.16'
 
   build: |
     set -e
@@ -40,7 +40,7 @@ commands:
   verify: |
     set -e
     [ -d frontend/node_modules ] || (cd frontend && npm ci)
-    [ -x .cache/bin/wails3 ] || GOBIN="$PWD/.cache/bin" sh -c 'cd /tmp && go install github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0-beta.16'
+    [ -x .cache/bin/wails3 ] || CGO_ENABLED=0 GOBIN="$PWD/.cache/bin" sh -c 'cd /tmp && go install github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0-beta.16'
     .cache/bin/wails3 generate bindings -clean=true
     (cd frontend && npm run build)
     go vet ./internal/...
