@@ -70,10 +70,11 @@ func installTray(a *application.App, svc *app.TransformerService, win *applicati
 
 // trayLabel is the short string that shows in the menu bar strip itself.
 // Kept minimal so it doesn't hog space:
-//   idle:            "MT"
-//   1 job running:   "MT ●"
-//   3 active total:  "MT · 3"
-//   1 running + 2 pending: "MT · 3"
+//
+//	idle:            "MT"
+//	1 job running:   "MT ●"
+//	3 active total:  "MT · 3"
+//	1 running + 2 pending: "MT · 3"
 func trayLabel(h app.Health) string {
 	active := h.QueuePending + h.QueueRunning
 	if active == 0 {

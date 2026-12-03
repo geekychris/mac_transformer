@@ -2,6 +2,7 @@ package core
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -61,6 +62,9 @@ func TestResolvePublish_TagsReplace(t *testing.T) {
 }
 
 func TestSetFinderTags(t *testing.T) {
+	if _, err := exec.LookPath("xattr"); err != nil {
+		t.Skip("xattr not in PATH (macOS only)")
+	}
 	dir := t.TempDir()
 	f := filepath.Join(dir, "sample.txt")
 	if err := os.WriteFile(f, []byte("body"), 0o644); err != nil {
@@ -84,6 +88,9 @@ func TestSetFinderTags(t *testing.T) {
 }
 
 func TestApplyPostProcessing_ReplacesTagsOnRerun(t *testing.T) {
+	if _, err := exec.LookPath("xattr"); err != nil {
+		t.Skip("xattr not in PATH (macOS only)")
+	}
 	dir := t.TempDir()
 	f := filepath.Join(dir, "sample.txt")
 	if err := os.WriteFile(f, []byte("body"), 0o644); err != nil {
