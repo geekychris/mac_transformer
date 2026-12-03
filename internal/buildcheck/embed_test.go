@@ -27,6 +27,8 @@ func TestMainEmbedPatternsMatchFiles(t *testing.T) {
 		for _, pat := range strings.Fields(m[1]) {
 			pat = strings.TrimPrefix(pat, "all:")
 			found := false
+			// Glob/WalkDir errors are deliberately ignored: any failure leaves
+			// found=false, which fails the test below.
 			hits, _ := filepath.Glob(filepath.Join(root, pat))
 			for _, h := range hits {
 				fi, err := os.Stat(h)
