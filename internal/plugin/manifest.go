@@ -16,9 +16,9 @@ type Manifest struct {
 	Run          Run           `yaml:"run"`
 
 	// Filled at load time.
-	Dir      string `yaml:"-"`
-	Source   string `yaml:"-"` // absolute path to the manifest file
-	Bundled  bool   `yaml:"-"` // true if shipped with the app
+	Dir     string `yaml:"-"`
+	Source  string `yaml:"-"` // absolute path to the manifest file
+	Bundled bool   `yaml:"-"` // true if shipped with the app
 }
 
 // Capability is a (from formats -> to formats) mapping at a given priority.

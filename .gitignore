@@ -29,3 +29,6 @@ dist/
 dont_checkin*
 *.local
 *.secret
+
+# Local tool cache used by cloudstack.build.yaml
+.cache/

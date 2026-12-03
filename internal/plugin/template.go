@@ -65,6 +65,7 @@ var tmplPattern = regexp.MustCompile(`\{\{\s*([^{}]+?)\s*\}\}`)
 //   - json            JSON-encode the resulting string (for embedding in JSON bodies)
 //   - shell           single-quote-escape for shell contexts
 //   - trim            trim surrounding whitespace
+//
 // An unknown filter is treated as identity; unknown keys with no default
 // resolve to empty string.
 func Expand(tmpl string, ctx *TemplateContext) string {
