@@ -20,11 +20,11 @@ func seedPATH() {
 	// and Intel Homebrew prefixes so the same binary lays out where the
 	// tools already are on this box.
 	extras := []string{
-		"/opt/homebrew/bin",           // Apple Silicon Homebrew
-		"/opt/homebrew/sbin",          //   "
-		"/usr/local/bin",              // Intel Homebrew
-		"/usr/local/sbin",             //   "
-		"/Library/TeX/texbin",         // MacTeX / BasicTeX
+		"/opt/homebrew/bin",   // Apple Silicon Homebrew
+		"/opt/homebrew/sbin",  //   "
+		"/usr/local/bin",      // Intel Homebrew
+		"/usr/local/sbin",     //   "
+		"/Library/TeX/texbin", // MacTeX / BasicTeX
 		"/Library/Frameworks/Python.framework/Versions/Current/bin", // python.org
 	}
 

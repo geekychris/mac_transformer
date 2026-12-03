@@ -1,0 +1,48 @@
+# Jenkins pr-check build file (cloud-stack). Runs headless on Linux arm64/amd64.
+#
+# mac_transformer is a Wails v3 macOS desktop app whose Go code embeds the built
+# frontend (main.go: //go:embed all:frontend/dist), so the frontend is built first.
+#
+# NOT built here: the Wails/macOS app itself (root package: main.go, menu.go,
+# tray.go need the macOS GUI toolchain). Build it on a Mac with:
+#   cd frontend && npm ci && npm run build && cd .. && wails3 build   (or: task build)
+# The Go packages under ./internal do not need the GUI and are tested here.
+stack: go-service
+
+# Every command is one shell string (cws runs it with sh -c), chained with set -e
+# so a failing step fails the command.
+commands:
+  # Needs network (npm registry, Go module proxy).
+  # frontend/bindings is generated (git-ignored) and the vite build needs it.
+  # The generator only parses Go source, so it runs headless on Linux (it logs
+  # harmless GTK warnings). Installed outside this module to keep go.mod clean.
+  # Keep this version in step with github.com/wailsapp/wails/v3 in go.mod.
+  setup: |
+    set -e
+    (cd frontend && npm ci)
+    CGO_ENABLED=0 GOBIN="$PWD/.cache/bin" sh -c 'cd /tmp && go install github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0-beta.16'
+
+  build: |
+    set -e
+    .cache/bin/wails3 generate bindings -clean=true
+    (cd frontend && npm run build)
+    go build ./internal/...
+
+  # Two tests write macOS Finder tags through the `xattr` binary, which does not
+  # exist on Linux. They still run on a Mac (`go test ./...`); only this Linux
+  # command excludes them.
+  test: |
+    set -e
+    go test -count=1 -skip 'TestSetFinderTags|TestApplyPostProcessing_ReplacesTagsOnRerun' ./internal/...
+
+  # verify is self-contained: it installs the Wails CLI and frontend deps if
+  # setup has not run, rebuilds the frontend, then vets, checks gofmt and tests.
+  verify: |
+    set -e
+    [ -d frontend/node_modules ] || (cd frontend && npm ci)
+    [ -x .cache/bin/wails3 ] || CGO_ENABLED=0 GOBIN="$PWD/.cache/bin" sh -c 'cd /tmp && go install github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0-beta.16'
+    .cache/bin/wails3 generate bindings -clean=true
+    (cd frontend && npm run build)
+    go vet ./internal/...
+    test -z "$(gofmt -l . | grep -v '^vendor/')"
+    go test -count=1 -skip 'TestSetFinderTags|TestApplyPostProcessing_ReplacesTagsOnRerun' ./internal/...

@@ -10,18 +10,18 @@ import (
 type Format string
 
 const (
-	FormatPDF   Format = "pdf"
-	FormatTXT   Format = "txt"
-	FormatWAV   Format = "wav"
-	FormatMP3   Format = "mp3"
-	FormatAIFF  Format = "aiff"
-	FormatDOCX  Format = "docx"
-	FormatDOC   Format = "doc"
-	FormatPPTX  Format = "pptx"
-	FormatPPT   Format = "ppt"
-	FormatRTF   Format = "rtf"
-	FormatMD    Format = "md"
-	FormatADOC  Format = "adoc"
+	FormatPDF  Format = "pdf"
+	FormatTXT  Format = "txt"
+	FormatWAV  Format = "wav"
+	FormatMP3  Format = "mp3"
+	FormatAIFF Format = "aiff"
+	FormatDOCX Format = "docx"
+	FormatDOC  Format = "doc"
+	FormatPPTX Format = "pptx"
+	FormatPPT  Format = "ppt"
+	FormatRTF  Format = "rtf"
+	FormatMD   Format = "md"
+	FormatADOC Format = "adoc"
 )
 
 // DetectFormat maps a file path to a Format via its extension. Returns empty
