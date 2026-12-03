@@ -14,6 +14,7 @@ setup:
   # frontend/bindings is generated (git-ignored) and the vite build needs it.
   # The generator only parses Go source, so it runs headless on Linux (it logs
   # harmless GTK warnings). Installed outside this module to keep go.mod clean.
+  # Keep this version in step with github.com/wailsapp/wails/v3 in go.mod.
   - GOBIN="$PWD/.cache/bin" sh -c 'cd /tmp && go install github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0-beta.16'
 
 build:
@@ -27,6 +28,8 @@ test:
   # command excludes them.
   - go test -count=1 -skip 'TestSetFinderTags|TestApplyPostProcessing_ReplacesTagsOnRerun' ./internal/...
 
+# verify repeats the build steps on purpose: it must be self-contained when run
+# on its own, then adds the vet and gofmt checks.
 verify:
   - .cache/bin/wails3 generate bindings -clean=true
   - cd frontend && npm run build
