@@ -1,6 +1,7 @@
 package buildfile
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"strings"
@@ -9,32 +10,64 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// TestCloudstackBuildFile asserts the repository root has a cloudstack.build.yaml
-// that Jenkins pr-check can run headless: it must name a stack and give
-// setup, build, test and verify commands, and must build the frontend first
-// (main.go embeds frontend/dist).
+// buildFile mirrors the schema cws accepts: a stack plus a commands map of
+// single shell strings. Unknown fields are rejected (KnownFields) the way cws
+// rejects them, so a list-of-steps layout fails here too.
+type buildFile struct {
+	Stack    string            `yaml:"stack"`
+	Commands map[string]string `yaml:"commands"`
+}
+
+func load(t *testing.T, data []byte) (buildFile, error) {
+	t.Helper()
+	var bf buildFile
+	dec := yaml.NewDecoder(bytes.NewReader(data))
+	dec.KnownFields(true)
+	err := dec.Decode(&bf)
+	return bf, err
+}
+
 func TestCloudstackBuildFile(t *testing.T) {
 	path := filepath.Join("..", "..", "cloudstack.build.yaml")
-	if _, err := os.Stat(path); os.IsNotExist(err) {
-		t.Fatalf("repository root has no cloudstack.build.yaml, so Jenkins pr-check falls back to the Go default and fails")
-	}
 	data, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatalf("cannot read cloudstack.build.yaml: %v", err)
 	}
-	var doc map[string]any
-	if err := yaml.Unmarshal(data, &doc); err != nil {
-		t.Fatalf("invalid YAML: %v", err)
+	bf, err := load(t, data)
+	if err != nil {
+		t.Fatalf("cloudstack.build.yaml does not match the cws schema: %v", err)
 	}
-	if s, _ := doc["stack"].(string); s == "" {
-		t.Errorf("stack not named")
+	if bf.Stack != "go" {
+		t.Errorf("stack = %q, want go", bf.Stack)
 	}
 	for _, k := range []string{"setup", "build", "test", "verify"} {
-		if v, ok := doc[k]; !ok || v == nil {
-			t.Errorf("no %q commands", k)
+		if strings.TrimSpace(bf.Commands[k]) == "" {
+			t.Errorf("commands.%s missing or empty", k)
 		}
 	}
-	if !strings.Contains(string(data), "npm") {
-		t.Errorf("frontend (npm) build not part of the build file")
+	if !strings.Contains(bf.Commands["setup"], "npm ci") {
+		t.Errorf("setup must install frontend deps (npm ci)")
+	}
+	v := bf.Commands["verify"]
+	for _, want := range []string{"go vet", "gofmt", "go test", "npm run build"} {
+		if !strings.Contains(v, want) {
+			t.Errorf("verify lacks %q", want)
+		}
+	}
+	for k, c := range bf.Commands {
+		if !strings.Contains(c, "set -e") {
+			t.Errorf("commands.%s has several steps but no set -e", k)
+		}
+	}
+}
+
+func TestLoadRejectsStepLists(t *testing.T) {
+	bad := []byte("stack: go\nsetup:\n  - echo hi\n")
+	if _, err := load(t, bad); err == nil {
+		t.Fatal("top-level setup list was accepted; it must be rejected")
+	}
+	bad = []byte("stack: go\ncommands:\n  verify:\n    - go test\n")
+	if _, err := load(t, bad); err == nil {
+		t.Fatal("commands as list was accepted; it must be rejected")
 	}
 }

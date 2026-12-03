@@ -9,30 +9,40 @@
 # The Go packages under ./internal do not need the GUI and are tested here.
 stack: go
 
-setup:
-  - cd frontend && npm ci
+# Every command is one shell string (cws runs it with sh -c), chained with set -e
+# so a failing step fails the command.
+commands:
+  # Needs network (npm registry, Go module proxy).
   # frontend/bindings is generated (git-ignored) and the vite build needs it.
   # The generator only parses Go source, so it runs headless on Linux (it logs
   # harmless GTK warnings). Installed outside this module to keep go.mod clean.
   # Keep this version in step with github.com/wailsapp/wails/v3 in go.mod.
-  - GOBIN="$PWD/.cache/bin" sh -c 'cd /tmp && go install github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0-beta.16'
+  setup: |
+    set -e
+    (cd frontend && npm ci)
+    GOBIN="$PWD/.cache/bin" sh -c 'cd /tmp && go install github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0-beta.16'
 
-build:
-  - .cache/bin/wails3 generate bindings -clean=true
-  - cd frontend && npm run build
-  - go build ./internal/...
+  build: |
+    set -e
+    .cache/bin/wails3 generate bindings -clean=true
+    (cd frontend && npm run build)
+    go build ./internal/...
 
-test:
   # Two tests write macOS Finder tags through the `xattr` binary, which does not
   # exist on Linux. They still run on a Mac (`go test ./...`); only this Linux
   # command excludes them.
-  - go test -count=1 -skip 'TestSetFinderTags|TestApplyPostProcessing_ReplacesTagsOnRerun' ./internal/...
+  test: |
+    set -e
+    go test -count=1 -skip 'TestSetFinderTags|TestApplyPostProcessing_ReplacesTagsOnRerun' ./internal/...
 
-# verify repeats the build steps on purpose: it must be self-contained when run
-# on its own, then adds the vet and gofmt checks.
-verify:
-  - .cache/bin/wails3 generate bindings -clean=true
-  - cd frontend && npm run build
-  - go vet ./internal/...
-  - test -z "$(gofmt -l . | grep -v '^vendor/')"
-  - go test -count=1 -skip 'TestSetFinderTags|TestApplyPostProcessing_ReplacesTagsOnRerun' ./internal/...
+  # verify is self-contained: it installs the Wails CLI and frontend deps if
+  # setup has not run, rebuilds the frontend, then vets, checks gofmt and tests.
+  verify: |
+    set -e
+    [ -d frontend/node_modules ] || (cd frontend && npm ci)
+    [ -x .cache/bin/wails3 ] || GOBIN="$PWD/.cache/bin" sh -c 'cd /tmp && go install github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0-beta.16'
+    .cache/bin/wails3 generate bindings -clean=true
+    (cd frontend && npm run build)
+    go vet ./internal/...
+    test -z "$(gofmt -l . | grep -v '^vendor/')"
+    go test -count=1 -skip 'TestSetFinderTags|TestApplyPostProcessing_ReplacesTagsOnRerun' ./internal/...
