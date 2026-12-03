@@ -1,6 +1,7 @@
 .task
 bin
-frontend/dist
+frontend/dist/*
+!frontend/dist/.gitkeep
 frontend/node_modules
 
 # Wails generated (regenerated at build time)
