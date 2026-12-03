@@ -74,4 +74,3 @@ func (h *History) Load() ([]*Job, error) {
 	}
 	return jobs, sc.Err()
 }
-

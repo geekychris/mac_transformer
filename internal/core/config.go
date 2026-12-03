@@ -39,9 +39,9 @@ type Config struct {
 	// Summarization endpoint (OpenAI-compatible chat completions API).
 	// Works with Anthropic (via a proxy), OpenAI directly, or a local
 	// Ollama server at http://127.0.0.1:11434/v1.
-	SummarizerURL   string `json:"summarizer_url,omitempty"`
-	SummarizerModel string `json:"summarizer_model,omitempty"`
-	SummarizerKey   string `json:"summarizer_key,omitempty"` // Authorization: Bearer <key>
+	SummarizerURL    string `json:"summarizer_url,omitempty"`
+	SummarizerModel  string `json:"summarizer_model,omitempty"`
+	SummarizerKey    string `json:"summarizer_key,omitempty"` // Authorization: Bearer <key>
 	SummarizerPrompt string `json:"summarizer_prompt,omitempty"`
 
 	// Publish to Apple Music after producing an audio artifact.
@@ -99,9 +99,9 @@ func Defaults() Config {
 		DefaultSayVoice:    "Samantha",
 		DefaultSpeed:       1.0,
 		OutputDir:          filepath.Join(home, "Documents", "MacTransformer"),
-		DefaultLayout: LayoutBeside,
-		UserPluginDir: filepath.Join(home, ".mac-transformer", "plugins"),
-		Port:          8771,
+		DefaultLayout:      LayoutBeside,
+		UserPluginDir:      filepath.Join(home, ".mac-transformer", "plugins"),
+		Port:               8771,
 		// Off by default — user opts in via Settings so we don't spam a
 		// permission banner on first launch.
 		NotificationsEnabled: false,

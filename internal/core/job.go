@@ -111,7 +111,7 @@ type StepReport struct {
 	Kind    OutputKind `json:"kind"`
 	Status  StepStatus `json:"status"`
 	Plugin  string     `json:"plugin,omitempty"`
-	Chain   []string   `json:"chain,omitempty"` // input -> intermediate -> output plugin names
+	Chain   []string   `json:"chain,omitempty"`   // input -> intermediate -> output plugin names
 	Message string     `json:"message,omitempty"` // human-readable progress hint (e.g. "extracting text")
 	Error   string     `json:"error,omitempty"`
 	Started time.Time  `json:"started,omitempty"`
