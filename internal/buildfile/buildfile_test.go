@@ -37,8 +37,8 @@ func TestCloudstackBuildFile(t *testing.T) {
 	if err != nil {
 		t.Fatalf("cloudstack.build.yaml does not match the cws schema: %v", err)
 	}
-	if bf.Stack != "go" {
-		t.Errorf("stack = %q, want go", bf.Stack)
+	if bf.Stack != "go-service" {
+		t.Errorf("stack = %q, want go-service", bf.Stack)
 	}
 	for _, k := range []string{"setup", "build", "test", "verify"} {
 		if strings.TrimSpace(bf.Commands[k]) == "" {
