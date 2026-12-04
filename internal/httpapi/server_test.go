@@ -75,3 +75,28 @@ func TestServer_CancelNotFound(t *testing.T) {
 		t.Errorf("status: %d", w.Code)
 	}
 }
+
+// MACT-3: the localhost API must not be drivable by arbitrary web pages.
+func TestServer_RefusesUnauthenticatedAndCrossOrigin(t *testing.T) {
+	s := newTestServer()
+	h := s.routes()
+
+	t.Run("no wildcard CORS header", func(t *testing.T) {
+		req := httptest.NewRequest("GET", "/health", nil)
+		req.Header.Set("Origin", "https://evil.example")
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, req)
+		if got := w.Header().Get("Access-Control-Allow-Origin"); got != "" {
+			t.Fatalf("Access-Control-Allow-Origin = %q, want it absent", got)
+		}
+	})
+
+	t.Run("request without token is 401", func(t *testing.T) {
+		req := httptest.NewRequest("GET", "/jobs", nil)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, req)
+		if w.Code != http.StatusUnauthorized {
+			t.Fatalf("GET /jobs without token: status = %d, want 401", w.Code)
+		}
+	})
+}
