@@ -83,10 +83,15 @@ func run() error {
 	// Filesystem watcher: submits jobs for files landing in configured folders.
 	go watch.NewManager(queue, store).Run()
 
+	apiToken, err := core.LoadOrCreateToken(core.TokenPath())
+	if err != nil {
+		return err
+	}
 	httpServer := &httpapi.Server{
 		Queue:    queue,
 		Registry: registry,
 		Store:    store,
+		Token:    apiToken,
 	}
 	if err := httpServer.Start(); err != nil {
 		log.Printf("http server: %v (continuing; GUI still works)", err)
@@ -103,7 +108,7 @@ func run() error {
 			application.NewService(svc),
 		},
 		Assets: application.AssetOptions{
-			Handler: application.AssetFileServerFS(assets),
+			Handler: apiProxy(cfg.Port, apiToken, application.AssetFileServerFS(assets)),
 		},
 		Mac: application.MacOptions{
 			// Stay alive when the window closes — we're a menu-bar app.

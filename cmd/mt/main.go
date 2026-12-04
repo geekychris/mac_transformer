@@ -15,6 +15,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/geekychris/mac_transformer/internal/core"
 )
 
 const defaultBase = "http://127.0.0.1:8771"
@@ -151,7 +153,7 @@ func cmdTransform(args []string) {
 			body["tags"] = tags
 		}
 		buf, _ := json.Marshal(body)
-		resp, err := http.Post(*host+"/transform", "application/json", bytes.NewReader(buf))
+		resp, err := apiDo("POST", *host+"/transform", "application/json", bytes.NewReader(buf))
 		if err != nil {
 			fatalf("submit %s: %v", abs, err)
 		}
@@ -187,7 +189,7 @@ func cmdJobs(args []string) {
 	fs := flag.NewFlagSet("jobs", flag.ExitOnError)
 	host := fs.String("host", defaultBase, "")
 	_ = fs.Parse(args)
-	resp, err := http.Get(*host + "/jobs")
+	resp, err := apiDo("GET", *host+"/jobs", "", nil)
 	if err != nil {
 		fatalf("%v", err)
 	}
@@ -203,7 +205,7 @@ func cmdPlugins(args []string) {
 	fs := flag.NewFlagSet("plugins", flag.ExitOnError)
 	host := fs.String("host", defaultBase, "")
 	_ = fs.Parse(args)
-	resp, err := http.Get(*host + "/plugins")
+	resp, err := apiDo("GET", *host+"/plugins", "", nil)
 	if err != nil {
 		fatalf("%v", err)
 	}
@@ -223,7 +225,7 @@ func cmdEvents(args []string) {
 	fs := flag.NewFlagSet("watch", flag.ExitOnError)
 	host := fs.String("host", defaultBase, "")
 	_ = fs.Parse(args)
-	resp, err := http.Get(*host + "/events")
+	resp, err := apiDo("GET", *host+"/events", "", nil)
 	if err != nil {
 		fatalf("%v", err)
 	}
@@ -242,7 +244,7 @@ func cmdEvents(args []string) {
 
 func pollUntilDone(host, id string) map[string]any {
 	for {
-		resp, err := http.Get(host + "/jobs/" + id)
+		resp, err := apiDo("GET", host+"/jobs/"+id, "", nil)
 		if err != nil {
 			fatalf("%v", err)
 		}
@@ -299,4 +301,21 @@ func reorderFlags(args []string) []string {
 func fatalf(f string, args ...any) {
 	fmt.Fprintf(os.Stderr, f+"\n", args...)
 	os.Exit(1)
+}
+
+// apiDo sends an authenticated request using the per-install token.
+func apiDo(method, url, contentType string, body io.Reader) (*http.Response, error) {
+	tok, err := core.ReadToken()
+	if err != nil {
+		return nil, err
+	}
+	req, err := http.NewRequest(method, url, body)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Authorization", "Bearer "+tok)
+	if contentType != "" {
+		req.Header.Set("Content-Type", contentType)
+	}
+	return http.DefaultClient.Do(req)
 }

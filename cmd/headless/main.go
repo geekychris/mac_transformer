@@ -43,7 +43,11 @@ func main() {
 
 	dispatcher := &core.Dispatcher{Registry: registry, Config: store}
 	queue := core.NewQueue(dispatcher, nil)
-	s := &httpapi.Server{Queue: queue, Registry: registry, Store: store}
+	token, err := core.LoadOrCreateToken(core.TokenPath())
+	if err != nil {
+		log.Fatal(err)
+	}
+	s := &httpapi.Server{Queue: queue, Registry: registry, Store: store, Token: token}
 	if err := s.Start(); err != nil {
 		log.Fatal(err)
 	}

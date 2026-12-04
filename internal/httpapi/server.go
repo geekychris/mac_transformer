@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"context"
+	"crypto/subtle"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -22,6 +23,9 @@ type Server struct {
 	Queue    *core.Queue
 	Registry *plugin.Registry
 	Store    *core.Store
+	// Token is the per-install bearer token every request must present.
+	// Empty means "deny everything" (fail closed).
+	Token string
 
 	server          *http.Server
 	cachedScriptDir string
@@ -82,7 +86,7 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("POST /jobs/{id}/retry", s.retryJob)
 	mux.HandleFunc("GET /search", s.search)
 	mux.HandleFunc("GET /recipes", s.listRecipes)
-	return withCORS(mux)
+	return s.requireToken(mux)
 }
 
 // scriptDir locates the bundled plugin directory (all bundled plugins
@@ -579,13 +583,17 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 	_ = json.NewEncoder(w).Encode(v)
 }
 
-func withCORS(h http.Handler) http.Handler {
+// requireToken rejects any request lacking the per-install token with 401.
+// No CORS headers are ever emitted, so browsers cannot read responses
+// cross-origin, and a web page cannot supply the token anyway.
+func (s *Server) requireToken(h http.Handler) http.Handler {
+	want := []byte(s.Token)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Access-Control-Allow-Origin", "*")
-		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
-		w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
-		if r.Method == http.MethodOptions {
-			w.WriteHeader(http.StatusNoContent)
+		got := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+		if len(want) == 0 || r.Header.Get("Authorization") == got ||
+			subtle.ConstantTimeCompare([]byte(got), want) != 1 {
+			w.Header().Set("WWW-Authenticate", "Bearer")
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "missing or invalid token"})
 			return
 		}
 		h.ServeHTTP(w, r)

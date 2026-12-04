@@ -18,7 +18,7 @@ export function AudioPlayer({ artifact, jobId }: Props) {
   const [duration, setDuration] = useState(0)
   const [current, setCurrent] = useState(0)
 
-  const src = `http://127.0.0.1:8771/jobs/${encodeURIComponent(jobId)}/artifacts/${encodeURIComponent(basename(artifact.path))}`
+  const src = `/api/jobs/${encodeURIComponent(jobId)}/artifacts/${encodeURIComponent(basename(artifact.path))}`
 
   useEffect(() => {
     if (!audioRef.current) return

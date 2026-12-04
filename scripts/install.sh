@@ -100,8 +100,16 @@ if [[ "${MT_INSTALL_MCP:-1}" != "0" ]]; then
   if command -v claude >/dev/null 2>&1; then
     echo "==> Registering MCP server with Claude Code"
     # HTTP transport talking to the local server; the app must be running.
-    claude mcp add --transport http mac-transformer http://127.0.0.1:8771/mcp || \
-      echo "note: MCP registration failed (already registered?); skipping"
+    # The API needs the per-install token (~/.mac-transformer/api-token,
+    # created on first app launch); re-run after first launch if missing.
+    TOKEN_FILE="$HOME/.mac-transformer/api-token"
+    if [[ -r "$TOKEN_FILE" ]]; then
+      claude mcp add --transport http mac-transformer http://127.0.0.1:8771/mcp \
+        --header "Authorization: Bearer $(tr -d '[:space:]' < "$TOKEN_FILE")" || \
+        echo "note: MCP registration failed (already registered?); skipping"
+    else
+      echo "note: launch the app once (creates $TOKEN_FILE), then re-run to register MCP"
+    fi
   else
     echo "note: Claude Code CLI not found — skipping MCP registration"
   fi

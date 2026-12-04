@@ -1,9 +1,10 @@
-// Thin fetch-based client for the local REST API on 127.0.0.1:8771. The
+// Thin fetch-based client for the local REST API. Calls go to same-origin /api,
+// which the Wails asset handler proxies to 127.0.0.1:8771 with the API token. The
 // frontend runs inside a Wails WebView, so this is same-origin from its
 // point of view; we use fetch instead of Wails bindings so the same code
 // works if we ever open the UI in a plain browser tab.
 
-const BASE = 'http://127.0.0.1:8771'
+const BASE = '/api'
 
 export type OutputKind = 'pdf' | 'text' | 'audio'
 export type TTSEngine = 'kokoro' | 'say'

@@ -13,6 +13,13 @@ import (
 	"github.com/geekychris/mac_transformer/internal/plugin"
 )
 
+const testToken = "test-token"
+
+func authed(r *http.Request) *http.Request {
+	r.Header.Set("Authorization", "Bearer "+testToken)
+	return r
+}
+
 // helper — spin up a Server with the minimum bits to serve read-only
 // endpoints. The queue is real but empty; the registry has no plugins.
 func newTestServer() *Server {
@@ -20,12 +27,13 @@ func newTestServer() *Server {
 	store, _ := core.LoadStore()
 	dispatcher := &core.Dispatcher{Registry: reg, Config: store}
 	queue := core.NewQueue(dispatcher, nil)
-	return &Server{Queue: queue, Registry: reg, Store: store}
+	return &Server{Queue: queue, Registry: reg, Store: store, Token: testToken}
 }
 
 func TestServer_Health(t *testing.T) {
 	s := newTestServer()
 	req := httptest.NewRequest("GET", "/health", nil)
+	req = authed(req)
 	w := httptest.NewRecorder()
 	s.routes().ServeHTTP(w, req)
 	if w.Code != 200 {
@@ -44,6 +52,7 @@ func TestServer_Health(t *testing.T) {
 func TestServer_ListJobsEmpty(t *testing.T) {
 	s := newTestServer()
 	req := httptest.NewRequest("GET", "/jobs", nil)
+	req = authed(req)
 	w := httptest.NewRecorder()
 	s.routes().ServeHTTP(w, req)
 	if w.Code != 200 {
@@ -59,6 +68,7 @@ func TestServer_TransformRejectsRelativePath(t *testing.T) {
 	req := httptest.NewRequest("POST", "/transform",
 		bytes.NewReader([]byte(`{"path":"relative.md","outputs":["pdf"]}`)))
 	req.Header.Set("Content-Type", "application/json")
+	req = authed(req)
 	w := httptest.NewRecorder()
 	s.routes().ServeHTTP(w, req)
 	if w.Code != http.StatusBadRequest {
@@ -69,6 +79,7 @@ func TestServer_TransformRejectsRelativePath(t *testing.T) {
 func TestServer_CancelNotFound(t *testing.T) {
 	s := newTestServer()
 	req := httptest.NewRequest("POST", "/jobs/nonexistent/cancel", nil)
+	req = authed(req)
 	w := httptest.NewRecorder()
 	s.routes().ServeHTTP(w, req)
 	if w.Code != http.StatusNotFound {
@@ -99,4 +110,34 @@ func TestServer_RefusesUnauthenticatedAndCrossOrigin(t *testing.T) {
 			t.Fatalf("GET /jobs without token: status = %d, want 401", w.Code)
 		}
 	})
+}
+
+func TestServer_TokenAccepted(t *testing.T) {
+	h := newTestServer().routes()
+	for name, auth := range map[string]string{"wrong": "Bearer nope", "no-scheme": testToken, "empty": ""} {
+		req := httptest.NewRequest("GET", "/jobs", nil)
+		if auth != "" {
+			req.Header.Set("Authorization", auth)
+		}
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, req)
+		if w.Code != http.StatusUnauthorized {
+			t.Errorf("%s: status = %d, want 401", name, w.Code)
+		}
+	}
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, authed(httptest.NewRequest("GET", "/jobs", nil)))
+	if w.Code != http.StatusOK {
+		t.Errorf("valid token: status = %d, want 200", w.Code)
+	}
+}
+
+func TestServer_EmptyServerTokenFailsClosed(t *testing.T) {
+	s := newTestServer()
+	s.Token = ""
+	w := httptest.NewRecorder()
+	s.routes().ServeHTTP(w, httptest.NewRequest("GET", "/jobs", nil))
+	if w.Code != http.StatusUnauthorized {
+		t.Errorf("status = %d, want 401", w.Code)
+	}
 }

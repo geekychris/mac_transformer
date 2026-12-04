@@ -4,7 +4,16 @@ Mac Transformer runs a REST server on `127.0.0.1:8771` and an MCP JSON-RPC endpo
 
 ## REST
 
-All endpoints accept and return JSON. CORS is open to any origin (server binds to localhost only, so this is safe).
+All endpoints accept and return JSON. Every request (REST and `/mcp`) must carry
+`Authorization: Bearer <token>`; otherwise the server answers `401`. The token is a
+random per-install secret stored in `~/.mac-transformer/api-token` (mode 0600,
+created on first launch). The `mt` CLI reads it automatically (or from
+`MAC_TRANSFORMER_TOKEN`). No CORS headers are sent, so web pages cannot call the API.
+The app's own UI reaches the API through a same-origin `/api` proxy that adds the token.
+
+```
+curl -H "Authorization: Bearer $(cat ~/.mac-transformer/api-token)" http://127.0.0.1:8771/jobs
+```
 
 ### Health
 
