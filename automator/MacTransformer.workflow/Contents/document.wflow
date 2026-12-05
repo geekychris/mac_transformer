@@ -91,6 +91,7 @@ for f in "$@"; do
   fi
   body=$(printf '{"path":%s,"outputs":%s,"layout":%s}' "$(printf %s "$f" | python3 -c 'import json,sys;print(json.dumps(sys.stdin.read()))')" "$OUTPUTS" "$LAYOUT")
   curl -sf -X POST "http://127.0.0.1:$PORT/transform" \
+    -H "Authorization: Bearer $(tr -d '[:space:]' < "$HOME/.mac-transformer/api-token")" \
     -H 'Content-Type: application/json' \
     -d "$body" &gt; /dev/null || {
       osascript -e "display notification \"Mac Transformer is not running (REST :$PORT). Open the app to start it.\" with title \"Mac Transformer\""

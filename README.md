@@ -88,7 +88,7 @@ More annotated views (Transform, Plugins, Settings, failed-job error handling) a
 | **App** | Drop files onto the window, or paste absolute paths |
 | **Finder** | Right-click → Open With → Mac Transformer, or Quick Actions → Send to Mac Transformer |
 | **Terminal** | `mt transform file.docx --outputs pdf,audio --recipe Audiobook` |
-| **REST** | `curl -X POST http://127.0.0.1:8771/transform -d '{"path":"/abs/path.md","outputs":["audio"]}'` |
+| **REST** | `curl -H "Authorization: Bearer $(cat ~/.mac-transformer/api-token)" -X POST http://127.0.0.1:8771/transform -d '{"path":"/abs/path.md","outputs":["audio"]}'` |
 | **MCP (Claude Code)** | `mcp__mac-transformer__transform` |
 | **Safari Share** | Select a URL → Share → "Send to Mac Transformer" (Services menu) |
 | **Watch folders** | Drop a file into a configured `Inbox` folder |

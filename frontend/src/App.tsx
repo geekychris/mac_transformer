@@ -34,7 +34,7 @@ function App() {
     }
     setSearchBusy(true)
     try {
-      const r = await fetch(`http://127.0.0.1:8771/search?q=${encodeURIComponent(q)}`)
+      const r = await fetch(`/api/search?q=${encodeURIComponent(q)}`)
       const data = (await r.json()) as SearchHit[]
       setSearchHits(data)
       setTab('search')
