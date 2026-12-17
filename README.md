@@ -133,7 +133,7 @@ wails3 dev
 # Just the Go tests
 go test ./...
 
-# Package + install to /Applications
+# Package + install to /Applications/myapps
 ./scripts/install.sh
 ```
 

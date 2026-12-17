@@ -37,7 +37,7 @@ This does:
 3. Builds the React frontend (`vite build`)
 4. Runs `wails3 package` which builds the Go binary + assembles the `.app` bundle
 5. Ad-hoc code signs it
-6. Copies to `/Applications/Mac Transformer.app`
+6. Copies to `/Applications/myapps/Mac Transformer.app` (`MT_APPS_DIR` changes the folder)
 7. Registers with Launch Services (for Finder Open With)
 8. Installs the Automator Quick Action to `~/Library/Services/`
 9. Optionally runs `claude mcp add` if the Claude Code CLI is present
@@ -47,7 +47,7 @@ Environment knobs:
 - `MT_BUILD=0` — reuse the existing binary
 - `MT_INSTALL_QUICK_ACTION=0` — skip the Finder Quick Action
 - `MT_INSTALL_MCP=0` — skip `claude mcp add`
-- `MT_INSTALL_TO_APPLICATIONS=0` — keep the `.app` in `./bin` instead of `/Applications`
+- `MT_INSTALL_TO_APPLICATIONS=0` — keep the `.app` in `./bin` instead of `/Applications/myapps`
 
 ## Manual build
 

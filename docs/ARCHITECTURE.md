@@ -90,7 +90,7 @@ build/darwin/Info.plist       // Bundle Info.plist (CFBundleDocumentTypes, UTIs)
 cmd/mt/                       // CLI companion
 cmd/headless/                 // REST-only variant for testing
 scripts/
-  install.sh                  // Build .app + install to /Applications
+  install.sh                  // Build .app + install to /Applications/myapps
   install-deps.sh             // brew-install runtime deps
 ```
 
