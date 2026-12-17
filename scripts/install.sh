@@ -9,7 +9,9 @@
 #   MT_INSTALL_QUICK_ACTION=0     skip installing the Automator Quick Action
 #   MT_INSTALL_MCP=0              skip `claude mcp add`
 #   MT_BUILD=0                    don't rebuild if the .app already exists
-#   MT_INSTALL_TO_APPLICATIONS=0  keep the .app in ./bin (default: install into /Applications)
+#   MT_INSTALL_TO_APPLICATIONS=0  keep the .app in ./bin (default: install into /Applications/myapps)
+#   MT_APPS_DIR=<dir>             where to install it (default /Applications/myapps, where Chris's
+#                                 own Mac apps live; any folder under /Applications works for Open With)
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -59,26 +61,33 @@ if [[ -d "$APP_BUNDLE" ]]; then
   "$lsregister" -f "$APP_BUNDLE" || echo "note: lsregister returned non-zero (Finder may still pick up the app after next login)"
 fi
 
-# --- Install into /Applications (required for Finder Open-With to show us) ---
+# --- Install under /Applications (required for Finder Open-With to show us) ---
 #
 # Launch Services quietly deprioritizes apps outside /Applications for Open
 # With menus and per-file UTI lookups. Even with our bundle correctly
 # registered, apps under ~/code/… get hidden or ranked below TextEdit &
-# friends. Copying to /Applications is the only reliable fix.
+# friends. Copying under /Applications (here /Applications/myapps) is the only
+# reliable fix.
 #
 # Set MT_INSTALL_TO_APPLICATIONS=0 to keep the app in bin/ (useful for
 # development, but Open With won't work correctly).
 if [[ "${MT_INSTALL_TO_APPLICATIONS:-1}" != "0" ]]; then
-  echo "==> Installing to /Applications"
-  # Unregister any stale copy first so LS doesn't hold on to old entries.
-  "$lsregister" -u "/Applications/Mac Transformer.app" 2>/dev/null || true
-  rm -rf "/Applications/Mac Transformer.app"
-  cp -R "$APP_BUNDLE" "/Applications/Mac Transformer.app"
-  "$lsregister" -f "/Applications/Mac Transformer.app" || \
+  APPS_DIR="${MT_APPS_DIR:-/Applications/myapps}"
+  INSTALLED="$APPS_DIR/Mac Transformer.app"
+  echo "==> Installing to $APPS_DIR"
+  mkdir -p "$APPS_DIR"
+  # Unregister any stale copy first so LS doesn't hold on to old entries
+  # (including the older /Applications/Mac Transformer.app location).
+  for old in "$INSTALLED" "/Applications/Mac Transformer.app"; do
+    "$lsregister" -u "$old" 2>/dev/null || true
+    rm -rf "$old"
+  done
+  cp -R "$APP_BUNDLE" "$INSTALLED"
+  "$lsregister" -f "$INSTALLED" || \
     echo "note: lsregister returned non-zero"
   # Also drop the dev-only bin/ copy from LS so Open With doesn't show two.
   "$lsregister" -u "$APP_BUNDLE" 2>/dev/null || true
-  APP_BUNDLE="/Applications/Mac Transformer.app"
+  APP_BUNDLE="$INSTALLED"
 
   # Kick Finder so its per-file UTI cache gets rebuilt. Without this,
   # existing .adoc/.rst/.org files in Finder still show as generic-text
